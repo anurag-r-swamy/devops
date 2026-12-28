@@ -354,6 +354,17 @@
             </div>
             <div id="logListShort"><span class="subtle">No anomalies detected.</span></div>
           </div>
+
+          <div class="panel">
+            <div class="panel-title">
+              <span>Live Orders (from :4000)</span>
+              <span class="subtle" id="alertBadge">0 SRE alerts</span>
+            </div>
+            <table>
+              <thead><tr><th>Order</th><th>Item</th><th>Version</th><th>Status</th></tr></thead>
+              <tbody id="recentOrdersTable"><tr><td colspan="4" class="subtle">Place an order on BharatKart (:4000) to see it here.</td></tr></tbody>
+            </table>
+          </div>
         </div>
       </div>
     </section>
@@ -636,6 +647,17 @@
         }).join('');
 
         document.getElementById('logListShort').innerHTML = renderLogs(data.decisionLog.slice(0, 5));
+        document.getElementById('alertBadge').textContent = `${(data.alerts || []).length} SRE alert(s)`;
+        if (data.recentOrders && data.recentOrders.length) {
+          document.getElementById('recentOrdersTable').innerHTML = data.recentOrders.slice(0, 5).map(o => `
+            <tr>
+              <td><code>${o.orderId}</code></td>
+              <td>${o.item}</td>
+              <td>${o.version}</td>
+              <td><span class="badge ${o.orderStatus === 'CONFIRMED' ? 'b-ok' : 'b-err'}">${o.orderStatus}</span></td>
+            </tr>
+          `).join('');
+        }
       } catch (e) {
         console.error(e);
       }

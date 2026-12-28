@@ -28,6 +28,8 @@ async function runTests() {
   ai.cooldownUntil = 0;
   const scaleRes = ai.evaluate(true);
   assert.strictEqual(scaleRes.analysis.decision, 'SCALE_UP');
+  assert.ok(ai.alerts.length >= 1);
+  assert.strictEqual(ai.alerts[0].channel, '#sre-alerts');
   assert.ok(typeof scaleRes.metrics.cpuZScore === 'number');
   assert.ok(typeof scaleRes.metrics.predictedCpu === 'number');
   assert.strictEqual(cluster.pods.length, 4);

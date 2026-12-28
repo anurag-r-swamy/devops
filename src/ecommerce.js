@@ -37,6 +37,7 @@ class ClusterState {
     this.ordersProcessed = 128;
     this.failedRequests = 0;
     this.totalRequests = 1280;
+    this.recentOrders = [];
     this.imageScan = {
       image: 'ghcr.io/demo/ecommerce-storefront:v1.0.0',
       scanner: 'Trivy v0.58',
@@ -85,27 +86,46 @@ class ClusterState {
     this.totalRequests += 1;
     const routedToCanary = this.canaryActive && Math.random() * 100 < this.canaryTrafficPercent;
     const failNow = this.buggyV2Active && (!this.canaryActive || routedToCanary);
+    const product = PRODUCTS.find((p) => p.id === itemId) || PRODUCTS[0];
+    const servedVersion = routedToCanary ? this.canaryVersion : this.activeVersion;
 
     if (failNow) {
       this.failedRequests += 1;
+      const failedOrder = {
+        orderId: `ERR-${Date.now().toString().slice(-6)}`,
+        item: product.name,
+        qty,
+        total: Number((product.price * qty).toFixed(2)),
+        version: servedVersion,
+        orderStatus: 'FAILED (500)',
+        timestamp: new Date().toISOString()
+      };
+      this.recentOrders.unshift(failedOrder);
+      if (this.recentOrders.length > 8) this.recentOrders.pop();
       return {
         ok: false,
         status: 500,
         error: 'NullPointerException in PaymentGatewayV2.charge() — checkout failed',
-        version: routedToCanary ? this.canaryVersion : this.activeVersion
+        version: servedVersion
       };
     }
 
-    const product = PRODUCTS.find((p) => p.id === itemId) || PRODUCTS[0];
     this.ordersProcessed += 1;
-    return {
-      ok: true,
-      status: 200,
+    const order = {
       orderId: `ORD-${Date.now().toString().slice(-6)}`,
       item: product.name,
       qty,
       total: Number((product.price * qty).toFixed(2)),
-      version: routedToCanary ? this.canaryVersion : this.activeVersion
+      version: servedVersion,
+      orderStatus: 'CONFIRMED',
+      timestamp: new Date().toISOString()
+    };
+    this.recentOrders.unshift(order);
+    if (this.recentOrders.length > 8) this.recentOrders.pop();
+    return {
+      ...order,
+      ok: true,
+      status: 200
     };
   }
 

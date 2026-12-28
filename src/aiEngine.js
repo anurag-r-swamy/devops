@@ -11,6 +11,7 @@ class AIDecisionEngine {
     this.autoHealEnabled = true;
     this.history = []; // last 40 snapshots
     this.decisionLog = [];
+    this.alerts = [];
     this.cooldownUntil = 0;
   }
 
@@ -185,6 +186,17 @@ class AIDecisionEngine {
     if (this.decisionLog.length > 30) {
       this.decisionLog.pop();
     }
+
+    this.alerts.unshift({
+      id: `ALT-${Date.now().toString().slice(-5)}`,
+      channel: '#sre-alerts',
+      severity: analysis.severity,
+      message: `[${analysis.decision}] ${analysis.reason}`,
+      timestamp: entry.timestamp
+    });
+    if (this.alerts.length > 10) {
+      this.alerts.pop();
+    }
     return entry;
   }
 
@@ -196,7 +208,9 @@ class AIDecisionEngine {
       canary: this.cluster.getCanaryStatus(),
       imageScan: this.cluster.imageScan,
       history: this.history,
-      decisionLog: this.decisionLog
+      decisionLog: this.decisionLog,
+      alerts: this.alerts,
+      recentOrders: this.cluster.recentOrders
     };
   }
 }
