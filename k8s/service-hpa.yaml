@@ -1,0 +1,36 @@
+apiVersion: v1
+kind: Service
+metadata:
+  name: ecommerce-storefront-svc
+  namespace: prod-ecommerce
+spec:
+  type: LoadBalancer
+  selector:
+    app: ecommerce-storefront
+  ports:
+    - name: ops-console
+      port: 80
+      targetPort: 3000
+    - name: storefront
+      port: 4000
+      targetPort: 4000
+---
+apiVersion: autoscaling/v2
+kind: HorizontalPodAutoscaler
+metadata:
+  name: ecommerce-storefront-hpa
+  namespace: prod-ecommerce
+spec:
+  scaleTargetRef:
+    apiVersion: apps/v1
+    kind: Deployment
+    name: ecommerce-storefront
+  minReplicas: 2
+  maxReplicas: 8
+  metrics:
+    - type: Resource
+      resource:
+        name: cpu
+        target:
+          type: Utilization
+          averageUtilization: 70

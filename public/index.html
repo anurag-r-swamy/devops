@@ -1,0 +1,654 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ShopPulse — Deployment &amp; SRE Console</title>
+  <style>
+    :root {
+      --bg: #f8fafc;
+      --surface: #ffffff;
+      --border: #e2e8f0;
+      --text: #0f172a;
+      --muted: #64748b;
+      --accent: #2563eb;
+      --accent-soft: #eff6ff;
+      --green: #15803d;
+      --green-bg: #f0fdf4;
+      --amber: #b45309;
+      --amber-bg: #fffbeb;
+      --red: #b91c1c;
+      --red-bg: #fef2f2;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'Inter', 'Segoe UI', Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      font-size: 14px;
+      line-height: 1.5;
+    }
+    .topbar {
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+      padding: 0 24px;
+      height: 56px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      position: sticky;
+      top: 0;
+      z-index: 10;
+    }
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-weight: 600;
+      font-size: 15px;
+    }
+    .brand-mark {
+      width: 24px;
+      height: 24px;
+      border-radius: 6px;
+      background: var(--text);
+      color: #fff;
+      display: grid;
+      place-items: center;
+      font-size: 12px;
+      font-weight: 700;
+    }
+    .nav { display: flex; gap: 4px; height: 100%; align-items: center; }
+    .nav-btn {
+      background: transparent;
+      border: none;
+      padding: 8px 12px;
+      border-radius: 6px;
+      font-size: 13px;
+      font-weight: 500;
+      color: var(--muted);
+      cursor: pointer;
+    }
+    .nav-btn:hover { color: var(--text); background: #f1f5f9; }
+    .nav-btn.active { color: var(--text); background: #f1f5f9; font-weight: 600; }
+
+    .status-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 12px;
+      font-weight: 500;
+      padding: 4px 10px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      cursor: pointer;
+    }
+    .dot { width: 7px; height: 7px; border-radius: 50%; background: #16a34a; }
+    .dot.paused { background: #d97706; }
+
+    .main { max-width: 1200px; margin: 24px auto; padding: 0 24px; }
+    .page { display: none; }
+    .page.active { display: block; }
+
+    .page-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-end;
+      margin-bottom: 18px;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+    .page-head h2 { font-size: 18px; font-weight: 600; }
+    .page-head p { font-size: 13px; color: var(--muted); }
+
+    .metrics-row {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+      gap: 12px;
+      margin-bottom: 18px;
+    }
+    .metric-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 14px 16px;
+    }
+    .metric-label { font-size: 12px; color: var(--muted); font-weight: 500; }
+    .metric-val { font-size: 20px; font-weight: 600; margin-top: 4px; letter-spacing: -0.02em; }
+
+    .grid-2 { display: grid; grid-template-columns: 1.4fr 1fr; gap: 16px; }
+    @media (max-width: 900px) { .grid-2 { grid-template-columns: 1fr; } }
+
+    .panel {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 16px;
+      margin-bottom: 16px;
+    }
+    .panel-title {
+      font-size: 14px;
+      font-weight: 600;
+      margin-bottom: 12px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .subtle { font-size: 12px; color: var(--muted); font-weight: 400; }
+
+    table { width: 100%; border-collapse: collapse; font-size: 13px; }
+    th {
+      text-align: left;
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: var(--muted);
+      font-weight: 600;
+      padding: 8px 10px;
+      border-bottom: 1px solid var(--border);
+    }
+    td { padding: 10px; border-bottom: 1px solid #f1f5f9; }
+    tr:last-child td { border-bottom: none; }
+
+    .badge {
+      display: inline-block;
+      padding: 2px 8px;
+      border-radius: 4px;
+      font-size: 11px;
+      font-weight: 600;
+    }
+    .b-ok { background: var(--green-bg); color: var(--green); }
+    .b-warn { background: var(--amber-bg); color: var(--amber); }
+    .b-err { background: var(--red-bg); color: var(--red); }
+
+    .btn {
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text);
+      padding: 7px 12px;
+      border-radius: 6px;
+      font-size: 13px;
+      font-weight: 500;
+      cursor: pointer;
+    }
+    .btn:hover { background: #f8fafc; border-color: #cbd5e1; }
+    .btn-primary { background: var(--text); color: #fff; border-color: var(--text); }
+    .btn-primary:hover { background: #1e293b; }
+    .btn-danger { color: var(--red); border-color: #fecaca; background: #fff; }
+    .btn-danger:hover { background: var(--red-bg); }
+
+    .actions-bar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+    .toast { font-size: 12px; color: var(--accent); font-weight: 500; }
+
+    .canary-track {
+      height: 10px;
+      border-radius: 999px;
+      background: #e2e8f0;
+      overflow: hidden;
+      display: flex;
+      margin: 10px 0 6px;
+    }
+    .canary-v1 { background: #16a34a; transition: width 0.3s; }
+    .canary-v2 { background: #dc2626; transition: width 0.3s; }
+
+    .timeline-item {
+      padding: 10px 12px;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      margin-bottom: 8px;
+      font-size: 13px;
+    }
+    .timeline-head { display: flex; justify-content: space-between; font-weight: 600; margin-bottom: 3px; }
+    .code-line {
+      margin-top: 6px;
+      font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
+      font-size: 11.5px;
+      background: #f8fafc;
+      border: 1px solid var(--border);
+      padding: 5px 8px;
+      border-radius: 4px;
+      color: #334155;
+      overflow-x: auto;
+    }
+
+    .shop-cards {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+      gap: 14px;
+    }
+    .shop-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 12px;
+    }
+    .shop-title { font-weight: 600; font-size: 14px; }
+    .shop-meta { color: var(--muted); font-size: 12px; margin-top: 2px; }
+    .shop-foot { display: flex; justify-content: space-between; align-items: center; }
+    .price { font-weight: 600; font-size: 15px; }
+
+    .chaos-float {
+      position: fixed;
+      bottom: 20px;
+      right: 20px;
+      z-index: 50;
+      width: 300px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      box-shadow: 0 10px 25px rgba(15, 23, 42, 0.12);
+      padding: 12px 14px;
+    }
+    .chaos-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 13px;
+      font-weight: 600;
+      margin-bottom: 10px;
+    }
+    .chaos-float.collapsed .chaos-body { display: none; }
+    .chaos-float.collapsed .chaos-head { margin-bottom: 0; }
+    .chaos-body { display: grid; gap: 6px; }
+    .chaos-toggle {
+      background: transparent;
+      border: 1px solid var(--border);
+      border-radius: 4px;
+      width: 22px;
+      height: 22px;
+      font-size: 13px;
+      line-height: 1;
+      cursor: pointer;
+      color: var(--muted);
+    }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <div class="brand-mark">SP</div>
+      <span>ShopPulse Ops</span>
+    </div>
+    <nav class="nav">
+      <button class="nav-btn active" onclick="showTab('overview', this)">Overview</button>
+      <button class="nav-btn" onclick="showTab('pipelines', this)">CI/CD Pipelines</button>
+      <button class="nav-btn" onclick="showTab('security', this)">Security &amp; Config</button>
+      <button class="nav-btn" onclick="showTab('storefront', this)">Live Storefront</button>
+    </nav>
+    <button class="status-chip" onclick="toggleAutoHeal()" title="Click to pause or resume automated remediation">
+      <span class="dot" id="autoHealDot"></span>
+      <span id="autoHealText">Auto-Heal: On</span>
+    </button>
+  </header>
+
+  <main class="main">
+    <!-- OVERVIEW TAB -->
+    <section id="tab-overview" class="page active">
+      <div class="page-head">
+        <div>
+          <h2>Cluster Overview</h2>
+          <p>Namespace <code>prod-ecommerce</code> &bull; Release <strong id="headVer">v1.0.0</strong></p>
+        </div>
+        <div class="actions-bar">
+          <span class="toast" id="toast"></span>
+          <button class="btn" onclick="runLoadTest()">Run Load Burst (40 req)</button>
+          <button class="btn" onclick="trigger('/api/demo/reset', 'Cluster reset to v1.0.0')">Reset Cluster</button>
+        </div>
+      </div>
+
+      <div class="metrics-row">
+        <div class="metric-card"><div class="metric-label">Running Pods</div><div class="metric-val" id="kReplicas">2</div></div>
+        <div class="metric-card"><div class="metric-label">Avg CPU / Forecast</div><div class="metric-val" id="kCpu">0%</div></div>
+        <div class="metric-card"><div class="metric-label">CPU Z-Score</div><div class="metric-val" id="kZ">0.00</div></div>
+        <div class="metric-card"><div class="metric-label">Avg Latency</div><div class="metric-val" id="kLatency">0 ms</div></div>
+        <div class="metric-card"><div class="metric-label">Error Rate</div><div class="metric-val" id="kError">0%</div></div>
+        <div class="metric-card"><div class="metric-label">Throughput</div><div class="metric-val" id="kRps">0 req/s</div></div>
+      </div>
+
+      <div class="grid-2">
+        <div>
+          <div class="panel">
+            <div class="panel-title">
+              <span>CPU &amp; Error Telemetry</span>
+              <span class="subtle">Blue: CPU &bull; Gray dashed: Forecast &bull; Red: Error %</span>
+            </div>
+            <svg id="telemetryChart" viewBox="0 0 600 150" width="100%" height="150"></svg>
+          </div>
+
+          <div class="panel">
+            <div class="panel-title">
+              <span>Kubernetes Pods</span>
+              <span class="subtle" id="ordersCount">0 orders processed</span>
+            </div>
+            <table>
+              <thead>
+                <tr><th>Pod</th><th>Version</th><th>Status</th><th>CPU</th><th>Latency</th><th>Restarts</th></tr>
+              </thead>
+              <tbody id="podTable"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <div>
+          <div class="panel">
+            <div class="panel-title">
+              <span>Canary Traffic Split</span>
+              <span class="subtle" id="canaryLabel">100% Stable</span>
+            </div>
+            <div class="canary-track">
+              <div class="canary-v1" id="canaryStableBar" style="width:100%"></div>
+              <div class="canary-v2" id="canaryNewBar" style="width:0%"></div>
+            </div>
+            <div class="subtle" id="canaryDesc">All production traffic routed to v1.0.0</div>
+          </div>
+
+          <div class="panel">
+            <div class="panel-title">
+              <span>Recent AI Decisions</span>
+              <button class="btn" style="padding:4px 9px;font-size:12px;" onclick="exportReport()">Export Report</button>
+            </div>
+            <div id="logListShort"><span class="subtle">No anomalies detected.</span></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- CI/CD PIPELINES TAB -->
+    <section id="tab-pipelines" class="page">
+      <div class="page-head">
+        <div>
+          <h2>CI/CD Pipeline Runs</h2>
+          <p>Automated workflow: Git Checkout &rarr; Tests &rarr; Docker Build &rarr; Trivy Scan &rarr; Ansible Deploy.</p>
+        </div>
+        <div class="actions-bar">
+          <span class="toast" id="pipeToast"></span>
+          <button class="btn btn-primary" onclick="runPipeline(false)">Deploy Release v1.1.0</button>
+          <button class="btn btn-danger" onclick="runPipeline(true)">Deploy Faulty v2.0.0</button>
+        </div>
+      </div>
+      <div id="pipelineList"></div>
+    </section>
+
+    <!-- SECURITY & CONFIG TAB -->
+    <section id="tab-security" class="page">
+      <div class="page-head">
+        <div>
+          <h2>DevSecOps Configuration Audit</h2>
+          <p>Live policy checks parsed from <code>Dockerfile</code>, <code>k8s/deployment.yaml</code>, and <code>ansible/playbooks/remediate.yml</code>.</p>
+        </div>
+        <div class="subtle" id="auditScore">Score: 100%</div>
+      </div>
+      <div class="panel">
+        <table>
+          <thead><tr><th>File</th><th>Policy Rule</th><th>Severity</th><th>Result</th></tr></thead>
+          <tbody id="auditTable"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- LIVE STOREFRONT TAB -->
+    <section id="tab-storefront" class="page">
+      <div class="page-head">
+        <div>
+          <h2>Live Storefront Application (Port 4000)</h2>
+          <p>Separate E-Commerce web application hosted at <code>http://localhost:4000</code> and monitored by this Ops Console.</p>
+        </div>
+        <div class="actions-bar">
+          <a class="btn btn-primary" id="openShopLink" href="http://localhost:4000" target="_blank" style="text-decoration:none;">Open Storefront (:4000)</a>
+        </div>
+      </div>
+      <div class="panel" style="padding:0;overflow:hidden;">
+        <iframe id="shopFrame" src="http://localhost:4000" style="width:100%;height:640px;border:none;display:block;"></iframe>
+      </div>
+    </section>
+  </main>
+
+  <div class="chaos-float" id="chaosFloat">
+    <div class="chaos-head">
+      <span>Incident &amp; Chaos</span>
+      <button class="chaos-toggle" onclick="toggleChaos()" title="Minimize / Expand">&minus;</button>
+    </div>
+    <div class="chaos-body">
+      <button class="btn btn-primary" onclick="trigger('/api/demo/flash-sale', 'Flash sale traffic surge injected')">Simulate Traffic Spike</button>
+      <button class="btn" onclick="trigger('/api/demo/crash-pod', 'Pod crash injected')">Inject Pod Crash</button>
+      <button class="btn btn-danger" onclick="trigger('/api/demo/buggy-v2', 'Faulty v2 canary deployed')">Deploy Faulty Canary v2</button>
+    </div>
+  </div>
+
+  <script>
+    const ACTION_LABELS = {
+      SCALE_UP: 'Scaled Up Replicas',
+      SCALE_DOWN: 'Scaled Down Replicas',
+      RESTART: 'Restarted Unhealthy Pod',
+      ROLLBACK: 'Rolled Back Faulty Canary'
+    };
+
+    function toggleChaos() {
+      const el = document.getElementById('chaosFloat');
+      el.classList.toggle('collapsed');
+      el.querySelector('.chaos-toggle').textContent = el.classList.contains('collapsed') ? '+' : '−';
+    }
+
+    function showTab(name, btn) {
+      document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+      document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
+      document.getElementById('tab-' + name).classList.add('active');
+      btn.classList.add('active');
+    }
+
+    function showToast(msg, id = 'toast') {
+      const el = document.getElementById(id);
+      if (!el) return;
+      el.textContent = msg;
+      setTimeout(() => { if (el.textContent === msg) el.textContent = ''; }, 4000);
+    }
+
+    async function trigger(url, msg) {
+      await fetch(url, { method: 'POST' });
+      showToast(msg);
+      refresh();
+    }
+
+    async function runLoadTest() {
+      showToast('Sending 40 concurrent requests...');
+      const res = await fetch('/api/demo/load-test', { method: 'POST' });
+      const data = await res.json();
+      const s = data.loadStats;
+      showToast(`${s.success}/${s.requestsSent} succeeded in ${s.elapsedMs}ms (${s.measuredRps} req/s)`);
+      refresh();
+    }
+
+    async function toggleAutoHeal() {
+      const res = await fetch('/api/demo/toggle-autoheal', { method: 'POST' });
+      const data = await res.json();
+      showToast(data.autoHealEnabled ? 'Auto-heal enabled' : 'Auto-heal paused');
+      refresh();
+    }
+
+    async function placeOrder(itemId) {
+      const res = await fetch('/api/shop/checkout', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ itemId, qty: 1 })
+      });
+      const data = await res.json();
+      showToast(
+        data.ok ? `Order ${data.orderId} placed ($${data.total}) via ${data.version}` : `Checkout error (500) on ${data.version}`,
+        'shopToast'
+      );
+      refresh();
+    }
+
+    async function loadProducts() {
+      const res = await fetch('/api/shop/products');
+      const data = await res.json();
+      document.getElementById('shopGrid').innerHTML = data.products.map(p => `
+        <div class="shop-card">
+          <div>
+            <div class="shop-title">${p.name}</div>
+            <div class="shop-meta">SKU: ${p.id} &bull; ${p.stock} in stock</div>
+          </div>
+          <div class="shop-foot">
+            <span class="price">$${p.price.toFixed(2)}</span>
+            <button class="btn btn-primary" onclick="placeOrder('${p.id}')">Place Order</button>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    async function loadAudit() {
+      const res = await fetch('/api/security-audit');
+      const data = await res.json();
+      document.getElementById('auditScore').textContent = `Score: ${data.score}% (${data.passedCount}/${data.totalChecks})`;
+      document.getElementById('auditTable').innerHTML = data.checks.map(c => `
+        <tr>
+          <td><code>${c.target}</code></td>
+          <td>${c.rule}</td>
+          <td>${c.severity}</td>
+          <td><span class="badge ${c.passed ? 'b-ok' : 'b-err'}">${c.passed ? 'PASS' : 'FAIL'}</span></td>
+        </tr>
+      `).join('');
+    }
+
+    async function loadPipelines() {
+      const res = await fetch('/api/pipelines');
+      const data = await res.json();
+      document.getElementById('pipelineList').innerHTML = data.runs.map(r => `
+        <div class="panel">
+          <div class="panel-title">
+            <span><strong>${r.id}</strong> &bull; <code>${r.branch}@${r.commit}</code> &rarr; <strong>${r.tag}</strong></span>
+            <span class="badge ${r.status === 'SUCCESS' ? 'b-ok' : 'b-warn'}">${r.status} (${r.durationSec}s)</span>
+          </div>
+          <table>
+            <thead><tr><th>Stage</th><th>Status</th><th>Details</th></tr></thead>
+            <tbody>
+              ${r.stages.map(s => `
+                <tr>
+                  <td>${s.name}</td>
+                  <td><span class="badge ${s.status === 'PASSED' ? 'b-ok' : 'b-warn'}">${s.status}</span></td>
+                  <td class="subtle">${s.detail}</td>
+                </tr>
+              `).join('')}
+            </tbody>
+          </table>
+        </div>
+      `).join('');
+    }
+
+    async function runPipeline(faulty) {
+      showToast(faulty ? 'Running CI/CD for faulty v2.0.0...' : 'Running CI/CD for v1.1.0...', 'pipeToast');
+      await fetch('/api/pipelines/run', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ faulty })
+      });
+      loadPipelines();
+      refresh();
+    }
+
+    async function exportReport() {
+      const res = await fetch('/api/status');
+      const data = await res.json();
+      const blob = new Blob([JSON.stringify({ exportedAt: new Date().toISOString(), ...data }, null, 2)], { type: 'application/json' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = `incident-report-${Date.now()}.json`;
+      a.click();
+    }
+
+    function renderChart(history) {
+      const svg = document.getElementById('telemetryChart');
+      if (!history || history.length < 2) return;
+      const w = 600, h = 150, pad = 10;
+      const pts = (arr) => arr.map((v, i) => {
+        const x = pad + (i / Math.max(1, arr.length - 1)) * (w - pad * 2);
+        const y = h - pad - (Math.min(100, Math.max(0, v)) / 100) * (h - pad * 2);
+        return `${x.toFixed(1)},${y.toFixed(1)}`;
+      }).join(' ');
+      svg.innerHTML = `
+        <line x1="${pad}" y1="${h - pad - 0.7 * (h - pad * 2)}" x2="${w - pad}" y2="${h - pad - 0.7 * (h - pad * 2)}" stroke="#e2e8f0" stroke-dasharray="4 4" />
+        <polyline fill="none" stroke="#2563eb" stroke-width="2" points="${pts(history.map(d => d.avgCpu))}" />
+        <polyline fill="none" stroke="#64748b" stroke-width="1.5" stroke-dasharray="4 3" points="${pts(history.map(d => d.predictedCpu || d.avgCpu))}" />
+        <polyline fill="none" stroke="#dc2626" stroke-width="1.8" points="${pts(history.map(d => d.maxErrorRate))}" />
+      `;
+    }
+
+    function renderLogs(logs) {
+      if (!logs || !logs.length) return '<span class="subtle">No remediation events recorded yet.</span>';
+      return logs.map(d => `
+        <div class="timeline-item">
+          <div class="timeline-head">
+            <span>${ACTION_LABELS[d.decision] || d.decision}</span>
+            <span class="subtle">${new Date(d.timestamp).toLocaleTimeString()}</span>
+          </div>
+          <div>${d.reason}</div>
+          ${d.command ? `<div class="code-line">$ ${d.command}</div>` : ''}
+        </div>
+      `).join('');
+    }
+
+    async function refresh() {
+      try {
+        const res = await fetch('/api/status');
+        const data = await res.json();
+        const m = data.metrics;
+
+        document.getElementById('headVer').textContent = data.canary.active ? `${m.activeVersion} + Canary` : m.activeVersion;
+        document.getElementById('kReplicas').textContent = m.replicas;
+        document.getElementById('kCpu').textContent = `${m.avgCpu}% / ${m.predictedCpu ?? m.avgCpu}%`;
+        document.getElementById('kZ').textContent = (m.cpuZScore ?? 0).toFixed(2);
+        document.getElementById('kLatency').textContent = `${m.avgLatencyMs} ms`;
+        document.getElementById('kError').textContent = `${m.maxErrorRate}%`;
+        document.getElementById('kRps').textContent = `${m.trafficLoadRps} req/s`;
+        document.getElementById('ordersCount').textContent = `${m.ordersProcessed} orders processed`;
+
+        document.getElementById('autoHealDot').className = data.autoHealEnabled ? 'dot' : 'dot paused';
+        document.getElementById('autoHealText').textContent = data.autoHealEnabled ? 'Auto-Heal: On' : 'Auto-Heal: Paused';
+
+        const cPct = data.canary.active ? data.canary.canaryTrafficPercent : 0;
+        const sPct = 100 - cPct;
+        document.getElementById('canaryStableBar').style.width = sPct + '%';
+        document.getElementById('canaryNewBar').style.width = cPct + '%';
+        document.getElementById('canaryLabel').textContent = data.canary.active ? `${sPct}% Stable / ${cPct}% Canary` : '100% Stable';
+        document.getElementById('canaryDesc').textContent = data.canary.active
+          ? `Routing ${cPct}% of checkout traffic to ${data.canary.canaryVersion}`
+          : `All production traffic routed to ${data.canary.stableVersion}`;
+
+        renderChart(data.history);
+
+        document.getElementById('podTable').innerHTML = data.pods.map(p => {
+          const cls = p.status === 'Running' ? 'b-ok' : (p.status === 'Degraded' ? 'b-warn' : 'b-err');
+          return `
+            <tr>
+              <td><code>${p.name}</code></td>
+              <td>${p.version}</td>
+              <td><span class="badge ${cls}">${p.status}</span></td>
+              <td>${p.cpuPercent}%</td>
+              <td>${p.latencyMs} ms</td>
+              <td>${p.restarts}</td>
+            </tr>
+          `;
+        }).join('');
+
+        document.getElementById('logListShort').innerHTML = renderLogs(data.decisionLog.slice(0, 5));
+      } catch (e) {
+        console.error(e);
+      }
+    }
+
+    const shopUrl = `${window.location.protocol}//${window.location.hostname}:4000`;
+    document.getElementById('openShopLink').href = shopUrl;
+    document.getElementById('shopFrame').src = shopUrl;
+
+    loadAudit();
+    loadPipelines();
+    refresh();
+    setInterval(refresh, 1500);
+  </script>
+</body>
+</html>

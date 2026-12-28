@@ -1,0 +1,36 @@
+name: Autonomous DevOps CI/CD Pipeline
+
+on:
+  push:
+    branches: [ main, master ]
+  pull_request:
+    branches: [ main, master ]
+
+jobs:
+  build-analyze-deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Run unit & AIOps verification tests
+        uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+      - run: npm test
+
+      - name: Build Docker image
+        run: docker build -t ghcr.io/demo/ecommerce-storefront:${{ github.sha }} .
+
+      - name: Run Trivy vulnerability image analysis
+        uses: aquasecurity/trivy-action@0.28.0
+        with:
+          image-ref: ghcr.io/demo/ecommerce-storefront:${{ github.sha }}
+          format: table
+          exit-code: "0"
+          severity: CRITICAL,HIGH
+
+      - name: Deploy via Ansible & Kubernetes
+        if: github.ref == 'refs/heads/main' || github.ref == 'refs/heads/master'
+        run: |
+          ansible-playbook -i ansible/inventory.ini ansible/playbooks/deploy.yml -e tag=${{ github.sha }}

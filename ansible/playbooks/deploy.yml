@@ -1,0 +1,22 @@
+---
+- name: Deploy E-Commerce Platform to Kubernetes
+  hosts: k8s_control_plane
+  gather_facts: false
+  vars:
+    k8s_namespace: prod-ecommerce
+    image_tag: "{{ tag | default('v1.0.0') }}"
+  tasks:
+    - name: Apply Kubernetes Deployment manifest
+      ansible.builtin.command: kubectl apply -f ../../k8s/deployment.yaml
+      changed_when: true
+
+    - name: Apply Service and HPA manifests
+      ansible.builtin.command: kubectl apply -f ../../k8s/service-hpa.yaml
+      changed_when: true
+
+    - name: Update container image to {{ image_tag }}
+      ansible.builtin.command: >
+        kubectl set image deployment/ecommerce-storefront
+        ecommerce-storefront=ghcr.io/demo/ecommerce-storefront:{{ image_tag }}
+        -n {{ k8s_namespace }}
+      changed_when: true

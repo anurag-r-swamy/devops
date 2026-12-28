@@ -1,0 +1,53 @@
+---
+- name: Autonomous AIOps Remediation Playbook
+  hosts: k8s_control_plane
+  gather_facts: false
+  vars:
+    k8s_namespace: prod-ecommerce
+    deployment_name: ecommerce-storefront
+    action: "{{ remediate_action | default('none') }}"
+    target_replicas: "{{ replicas | default(4) }}"
+    health_endpoint: "http://localhost:3000/api/shop/health"
+
+  tasks:
+    - name: Record remediation trigger in audit log
+      ansible.builtin.debug:
+        msg: "Executing AIOps remediation action='{{ action }}' on namespace='{{ k8s_namespace }}'"
+
+    - name: Scale up replicas during traffic spike
+      ansible.builtin.command: >
+        kubectl scale deployment/{{ deployment_name }}
+        --replicas={{ target_replicas }} -n {{ k8s_namespace }}
+      when: action == "scale"
+      changed_when: true
+
+    - name: Restart unhealthy pods
+      ansible.builtin.command: >
+        kubectl delete pod -l app={{ deployment_name }}
+        --field-selector=status.phase!=Running -n {{ k8s_namespace }}
+      when: action == "restart"
+      changed_when: true
+
+    - name: Rollback deployment to previous stable revision
+      ansible.builtin.command: >
+        kubectl rollout undo deployment/{{ deployment_name }}
+        -n {{ k8s_namespace }}
+      when: action == "rollback"
+      changed_when: true
+
+    - name: Wait for rollout to stabilize
+      ansible.builtin.command: >
+        kubectl rollout status deployment/{{ deployment_name }}
+        -n {{ k8s_namespace }} --timeout=60s
+      when: action in ["scale", "restart", "rollback"]
+      changed_when: false
+
+    - name: Verify application health endpoint after remediation
+      ansible.builtin.uri:
+        url: "{{ health_endpoint }}"
+        status_code: 200
+      register: health_check
+      retries: 5
+      delay: 3
+      until: health_check.status == 200
+      when: action in ["scale", "restart", "rollback"]

@@ -1,0 +1,19 @@
+{
+  "name": "autonomous-devops-platform",
+  "version": "1.0.0",
+  "description": "Project 40: Intelligent Autonomous DevOps Deployment Platform (E-Commerce Domain)",
+  "main": "src/server.js",
+  "scripts": {
+    "start": "node src/server.js",
+    "test": "node tests/verify.js"
+  },
+  "keywords": [
+    "devops",
+    "aiops",
+    "kubernetes",
+    "docker",
+    "ansible",
+    "autonomous-deployment"
+  ],
+  "license": "MIT"
+}
